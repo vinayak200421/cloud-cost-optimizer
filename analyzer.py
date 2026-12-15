@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from collections import defaultdict
 from pathlib import Path
@@ -22,6 +23,55 @@ class AnalysisError(ValueError):
 
 class RecommendationValidationError(AnalysisError):
     """Raised for recommendation count violations eligible for one retry."""
+
+
+_QUANTIFIED_CLAIM = re.compile(
+    r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(?:[-\u2010-\u2015]\s*)?"
+    r"(k|m)?\s*(hours?|hrs?|gb|tb|mb|requests?|invocations?|users?|"
+    r"instances?|clusters?|cores?|vcpus?|months?|years?|weeks?|days?|"
+    r"percent|%|inr)(?![a-z])",
+    re.IGNORECASE,
+)
+
+
+def _canonical_unit(unit: str) -> str:
+    """Normalize common quantity units before matching claims to billing."""
+    normalized = unit.casefold()
+    aliases = {
+        "hour": "hours", "hr": "hours", "hrs": "hours",
+        "request": "requests", "invocation": "invocations", "user": "users",
+        "instance": "instances", "cluster": "clusters", "core": "cores",
+        "vcpu": "vcpus", "month": "months", "year": "years",
+        "week": "weeks", "day": "days", "%": "percent",
+    }
+    return aliases.get(normalized, normalized)
+
+
+def _unsupported_numeric_claims(
+    recommendations: list[dict[str, Any]],
+    billing_records: list[dict[str, Any]],
+) -> list[str]:
+    """Find quantified claims in recommendation prose absent from billing."""
+    billing_facts: set[tuple[float, str]] = set()
+    for record in billing_records:
+        quantity = float(record["usage_quantity"])
+        billing_facts.add((quantity, _canonical_unit(record["unit"])))
+        billing_facts.add((round(float(record["cost_inr"]), 2), "inr"))
+
+    unsupported: list[str] = []
+    for recommendation in recommendations:
+        prose = " ".join(
+            [recommendation["title"], recommendation["description"], *recommendation["steps"]]
+        )
+        for match in _QUANTIFIED_CLAIM.finditer(prose):
+            value = float(match.group(1).replace(",", ""))
+            scale = match.group(2)
+            if scale:
+                value *= 1_000 if scale.casefold() == "k" else 1_000_000
+            unit = _canonical_unit(match.group(3))
+            if (value, unit) not in billing_facts:
+                unsupported.append(f"{match.group(1)} {match.group(3)}")
+    return sorted(set(unsupported))
 
 
 def _read_json(path_value: str | Path, label: str) -> Any:
@@ -57,7 +107,11 @@ def _recommendations_from_response(data: Any) -> list[dict[str, Any]]:
     return data["recommendations"]
 
 
-def _needs_retry(recommendations: list[dict[str, Any]], paid_services: set[str]) -> str | None:
+def _needs_retry(
+    recommendations: list[dict[str, Any]],
+    paid_services: set[str],
+    billing_records: list[dict[str, Any]],
+) -> str | None:
     """Return a correction reason when count or required alternative is missing."""
     if not 6 <= len(recommendations) <= 10:
         return f"expected 6-10 recommendations but received {len(recommendations)}"
@@ -69,6 +123,32 @@ def _needs_retry(recommendations: list[dict[str, Any]], paid_services: set[str])
     )
     if not has_paid_alternative:
         return "include an open_source or free_tier alternative to a paid service in the billing"
+
+    provider_aliases = {
+        "AWS": ("aws", "amazon"),
+        "Azure": ("azure",),
+        "GCP": ("gcp", "google cloud"),
+    }
+    for target, aliases in provider_aliases.items():
+        if not any(
+            any(alias in provider.casefold() for alias in aliases)
+            for item in recommendations
+            for provider in item["cloud_providers"]
+        ):
+            return f"include at least one recommendation targeting {target}"
+
+    has_open_source = any(
+        item["recommendation_type"] == "open_source"
+        and any(provider.casefold() == "open source" for provider in item["cloud_providers"])
+        for item in recommendations
+    )
+    if any(item["recommendation_type"] == "open_source" for item in recommendations) and not has_open_source:
+        return 'include "Open Source" in cloud_providers for open-source recommendations'
+
+    unsupported_claims = _unsupported_numeric_claims(recommendations, billing_records)
+    if unsupported_claims:
+        claims = ", ".join(unsupported_claims)
+        return f"remove unsupported numeric claim(s) from recommendation text: {claims}"
     return None
 
 
@@ -226,7 +306,7 @@ def analyze(
                 continue
             raise
 
-        retry_reason = _needs_retry(recommendations, paid_services)
+        retry_reason = _needs_retry(recommendations, paid_services, latest_records)
         if retry_reason is None:
             break
 

@@ -172,6 +172,42 @@ def test_missing_open_source_alternative_retries(tmp_path: Path) -> None:
     assert "Correction required" in mock_llm.call_args_list[1].kwargs["user_prompt"]
 
 
+def test_missing_cloud_provider_target_retries(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    missing_gcp = recommendations()
+    for item in missing_gcp["recommendations"]:
+        item["cloud_providers"] = ["AWS", "Azure"]
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[missing_gcp, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert mock_llm.call_count == 2
+    assert "targeting GCP" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_unsupported_numeric_recommendation_claims_trigger_retry(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    unsupported = recommendations()
+    unsupported["recommendations"][0]["description"] += (
+        " Switch after 1-year and reduce costs by 20% using 80 hours of usage."
+    )
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[unsupported, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert mock_llm.call_count == 2
+    correction_prompt = mock_llm.call_args_list[1].kwargs["user_prompt"]
+    assert "80 hours" in correction_prompt
+    assert "1 year" in correction_prompt
+    assert "20 %" in correction_prompt
+
+
 def test_missing_open_source_alternative_after_retry_fails(tmp_path: Path) -> None:
     profile_path, billing_path, output_path = write_inputs(tmp_path)
     invalid = recommendations(has_alternative=False)

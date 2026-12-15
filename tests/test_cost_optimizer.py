@@ -196,7 +196,7 @@ def test_view_recommendations_prints_details_and_summary(
     assert "Savings percentage: 18.18%" in output
 
 
-def test_export_copies_json_and_prints_html_placeholder(
+def test_export_copies_json_and_writes_html(
     monkeypatch,
     tmp_path: Path,
     capsys,
@@ -208,10 +208,13 @@ def test_export_copies_json_and_prints_html_placeholder(
     cost_optimizer.export_report()
 
     exported = cost_optimizer.OUTPUT_DIRECTORY / cost_optimizer.REPORT_PATH.name
+    exported_html = cost_optimizer.OUTPUT_DIRECTORY / "cost_optimization_report.html"
     assert exported.read_text(encoding="utf-8") == report_text
+    assert exported_html.is_file()
+    assert "Example App" in exported_html.read_text(encoding="utf-8")
     output = capsys.readouterr().out
     assert "JSON report exported" in output
-    assert "HTML export is not available yet" in output
+    assert "HTML report exported" in output
 
 
 def test_main_catches_llm_error_without_traceback(monkeypatch, capsys) -> None:
