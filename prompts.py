@@ -30,14 +30,16 @@ def billing_generation_prompt(profile_json: str) -> str:
 
 {profile_json}
 
-Return a JSON object: {"records": [ ... 12 to 20 billing line items ... ]}
+Return a JSON object: {{"records": [ ... 12 to 20 billing line items ... ]}}
 Each record must contain month (YYYY-MM), service, resource_id, region,
 usage_type, usage_quantity, unit, cost_inr, and desc.
-Generate line items for ONE or TWO recent months. Cover compute, database,
-storage, networking, and monitoring. The sum of cost_inr for a single month
-must be between 70% and 130% of budget_inr_per_month. Use the cloud provider
-named in the profile if there is one; otherwise use AWS-style names. All
-cost_inr values must be positive numbers."""
+Generate line items for ONE or TWO recent months. Cover compute (EC2/VM/Lambda),
+database (RDS/MongoDB/PostgreSQL), storage (S3/Blob/EBS), networking
+(CloudFront/Load Balancer/Gateway/Nginx), and monitoring (CloudWatch/Prometheus).
+For every month you output, the sum of cost_inr must be between 70% and 130%
+of budget_inr_per_month. Do not split costs across a different number of months.
+Use the cloud provider named in the profile if there is one; otherwise use AWS-style
+names. All cost_inr values must be positive numbers."""
 
 
 def optimization_prompt(
@@ -61,7 +63,7 @@ PYTHON-COMPUTED SERVICE COSTS:
 PYTHON-COMPUTED TOTAL MONTHLY COST:
 {total_monthly_cost}
 
-Return a JSON object: {"recommendations": [ ... 6 to 10 items ... ]}
+Return a JSON object: {{"recommendations": [ ... 6 to 10 items ... ]}}
 Each item must contain title, service, current_cost, potential_savings,
 recommendation_type, description, implementation_effort, risk_level, steps,
 and cloud_providers. Use the Python-computed service costs as current_cost.
