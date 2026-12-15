@@ -152,10 +152,63 @@ def test_retry_fails(tmp_path: Path) -> None:
 
     with patch(
         "billing_generator.call_llm_json",
-        side_effect=[{"records": low_budget_records}, {"records": low_budget_records}],
+        side_effect=[
+            {"records": low_budget_records},
+            {"records": low_budget_records},
+            {"records": low_budget_records},
+        ],
     ):
-        with pytest.raises(BillingValidationError, match="after one correction retry"):
+        with pytest.raises(BillingValidationError, match="after two correction retries"):
             generate_billing(profile_path, output_path)
+
+
+def test_two_count_corrections_then_sixteen_records_succeed(tmp_path: Path) -> None:
+    profile_path = write_profile(tmp_path)
+    output_path = tmp_path / "mock_billing.json"
+    eleven_records = valid_records()[:11]
+    sixteen_records = copy.deepcopy(valid_records())
+    for index in range(4):
+        additional = copy.deepcopy(valid_records()[index])
+        additional["resource_id"] = f"additional-{index}"
+        additional["cost_inr"] = 50
+        sixteen_records.append(additional)
+
+    with patch(
+        "billing_generator.call_llm_json",
+        side_effect=[
+            {"records": eleven_records},
+            {"records": eleven_records},
+            {"records": sixteen_records},
+        ],
+    ) as mock_llm:
+        generated = generate_billing(profile_path, output_path)
+
+    assert len(generated) == 16
+    assert mock_llm.call_count == 3
+    for retry_call in mock_llm.call_args_list[1:]:
+        prompt = retry_call.kwargs["user_prompt"]
+        assert "record count must be 12-20; received 11" in prompt
+        assert "previous response contained 11 records" in prompt
+        assert "exact target is 16 records" in prompt
+
+
+def test_all_three_eleven_record_responses_fail(tmp_path: Path) -> None:
+    profile_path = write_profile(tmp_path)
+    output_path = tmp_path / "mock_billing.json"
+    eleven_records = valid_records()[:11]
+
+    with patch(
+        "billing_generator.call_llm_json",
+        side_effect=[
+            {"records": eleven_records},
+            {"records": eleven_records},
+            {"records": eleven_records},
+        ],
+    ) as mock_llm:
+        with pytest.raises(BillingValidationError, match="after two correction retries"):
+            generate_billing(profile_path, output_path)
+
+    assert mock_llm.call_count == 3
 
 
 def test_output_file_is_plain_array(tmp_path: Path) -> None:
@@ -201,7 +254,11 @@ def test_failed_run_preserves_existing_output(tmp_path: Path) -> None:
 
     with patch(
         "billing_generator.call_llm_json",
-        side_effect=[{"records": low_budget_records}, {"records": low_budget_records}],
+        side_effect=[
+            {"records": low_budget_records},
+            {"records": low_budget_records},
+            {"records": low_budget_records},
+        ],
     ):
         with pytest.raises(BillingValidationError):
             generate_billing(profile_path, output_path)

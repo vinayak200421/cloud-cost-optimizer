@@ -30,14 +30,15 @@ def billing_generation_prompt(profile_json: str) -> str:
 
 {profile_json}
 
-Return a JSON object: {{"records": [ ... 12 to 20 billing line items ... ]}}
+Return a JSON object: {{"records": [ ... exactly 16 billing line items ... ]}}
 Each record must contain month (YYYY-MM), service, resource_id, region,
 usage_type, usage_quantity, unit, cost_inr, and desc.
-Generate line items for ONE or TWO recent months. Cover compute (EC2/VM/Lambda),
-database (RDS/MongoDB/PostgreSQL), storage (S3/Blob/EBS), networking
-(CloudFront/Load Balancer/Gateway/Nginx), and monitoring (CloudWatch/Prometheus).
-For every month you output, the sum of cost_inr must be between 70% and 130%
-of budget_inr_per_month. Do not split costs across a different number of months.
+Generate all records for ONE recent month. Include at least 3 compute, 3 database,
+3 storage, 3 networking, and 2 monitoring line items (the remaining 2 may belong
+to any of these categories). Use recognizable services such as EC2/VM/Lambda,
+RDS/MongoDB/PostgreSQL, S3/Blob/EBS, CloudFront/Load Balancer/Gateway/Nginx,
+and CloudWatch/Prometheus. The sum of cost_inr for this month must be between
+70% and 130% of budget_inr_per_month.
 Use the cloud provider named in the profile if there is one; otherwise use AWS-style
 names. All cost_inr values must be positive numbers."""
 
@@ -47,6 +48,7 @@ def optimization_prompt(
     billing_json: str,
     service_costs_json: str,
     total_monthly_cost: float,
+    budget: float,
 ) -> str:
     """Build the user prompt for multi-cloud optimization recommendations."""
     return f"""Analyze this project profile, billing data, and Python-computed totals:
@@ -63,11 +65,16 @@ PYTHON-COMPUTED SERVICE COSTS:
 PYTHON-COMPUTED TOTAL MONTHLY COST:
 {total_monthly_cost}
 
+PYTHON-COMPUTED MONTHLY BUDGET:
+{budget}
+
 Return a JSON object: {{"recommendations": [ ... 6 to 10 items ... ]}}
 Each item must contain title, service, current_cost, potential_savings,
 recommendation_type, description, implementation_effort, risk_level, steps,
 and cloud_providers. Use the Python-computed service costs as current_cost.
-Use realistic savings and multi-cloud alternatives. Include at least one
-open-source or free-tier alternative. recommendation_type must be one of:
+Keep savings realistic and within the current service cost. Give alternatives
+across AWS, Azure, GCP, and open-source/free-tier options where appropriate.
+Include at least one open-source or free-tier alternative to a paid service
+that appears in the billing. recommendation_type must be one of:
 open_source, free_tier, alternative_provider, right_sizing,
 reserved_instances, optimization, storage_tiering."""
