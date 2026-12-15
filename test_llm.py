@@ -9,7 +9,7 @@ if not key:
 
 client = Groq(api_key=key)
 resp = client.chat.completions.create(
-    model=os.getenv("LLM_MODEL", "llama-3.1-8b-instant"),
+    model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
     messages=[{"role": "user", "content": 'Return only JSON: {"hello": "world"}'}],
     temperature=0.2,
     response_format={"type": "json_object"},
