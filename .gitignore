@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 output/
 .pytest_cache/
+try_client.py
+try_analyzer.py
+project_description.txt
+project_profile.json
+mock_billing.json
+cost_optimization_report.json

@@ -120,58 +120,57 @@ def generate_billing(profile_path: str | Path, output_path: str | Path) -> list[
     budget = float(profile["budget_inr_per_month"])
 
     base_prompt = billing_generation_prompt(json.dumps(profile, ensure_ascii=False))
+    records: list[dict[str, Any]] = []
+    errors: list[str] = []
+    actual_record_count = 0
 
-    try:
-        data = call_llm_json(
-            system_prompt=STRICT_JSON_SYSTEM,
-            user_prompt=base_prompt,
-            schema=BILLING_SCHEMA,
-        )
-        records = _validate_schema_and_unwrap(data)
-        _round_costs(records)
-        errors = validate_billing(records, budget)
-    except BillingValidationError as exc:
-        errors = [str(exc)]
-        records = []
+    for attempt in range(3):
+        monthly_totals: dict[str, float] = defaultdict(float)
+        for record in records:
+            monthly_totals[str(record.get("month", ""))] += float(record.get("cost_inr", 0))
 
-    if errors:
-        totals = {
-            month: sum(
-                float(record["cost_inr"])
-                for record in records
-                if record.get("month") == month
+        if attempt == 0:
+            user_prompt = base_prompt
+        else:
+            user_prompt = (
+                f"{base_prompt}\n\n"
+                f"Correction attempt {attempt} of 2. Previous validation error: "
+                f"{' ; '.join(errors)}. The previous response contained "
+                f"{actual_record_count} records. The exact target is 16 records "
+                "(the validator accepts 12-20). Use exactly one month and include "
+                "at least 3 compute, 3 database, 3 storage, 3 networking, and "
+                "2 monitoring records. Previous monthly totals were "
+                f"{json.dumps(monthly_totals, ensure_ascii=False)}. Set the new month's "
+                f"total exactly to the budget of INR {budget:.2f}; the validator accepts "
+                f"INR {budget * 0.70:.2f} to INR {budget * 1.30:.2f}. "
+                "Return only the required JSON object."
             )
-            for month in sorted({str(record.get("month", "")) for record in records})
-        }
-        retry_prompt = (
-            f"{base_prompt}\n\n"
-            f"Your previous billing failed code-side validation: {'; '.join(errors)}. "
-            "You must include at least one line matching each category: compute, database, "
-            "storage, networking, and monitoring. Do not omit networking. "
-            f"The monthly budget is INR {budget:.2f}. Actual monthly totals are "
-            f"{json.dumps(totals, ensure_ascii=False)}. Revise the billing so every month "
-            f"totals exactly INR {budget:.2f}, while using exactly 12 records and "
-            "all five categories. Use exactly one month. Do not use more than 12 records "
-            "or add extra months. "
-            "Return the required JSON object."
-        )
+
+        data: Any = None
         try:
             data = call_llm_json(
                 system_prompt=STRICT_JSON_SYSTEM,
-                user_prompt=retry_prompt,
+                user_prompt=user_prompt,
                 schema=BILLING_SCHEMA,
             )
+            if isinstance(data, dict) and isinstance(data.get("records"), list):
+                actual_record_count = len(data["records"])
             records = _validate_schema_and_unwrap(data)
+            actual_record_count = len(records)
             _round_costs(records)
-            retry_errors = validate_billing(records, budget)
+            errors = validate_billing(records, budget)
         except BillingValidationError as exc:
-            retry_errors = [str(exc)]
+            errors = [str(exc)]
+            if isinstance(data, dict) and isinstance(data.get("records"), list):
+                actual_record_count = len(data["records"])
             records = []
 
-        if retry_errors:
+        if not errors:
+            break
+        if attempt == 2:
             raise BillingValidationError(
-                "Billing generation failed after one correction retry: "
-                + "; ".join(retry_errors)
+                "Billing generation failed after two correction retries: "
+                + "; ".join(errors)
             )
 
     output_file = Path(output_path)
