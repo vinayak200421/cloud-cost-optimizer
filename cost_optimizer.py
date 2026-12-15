@@ -11,6 +11,7 @@ from analyzer import analyze
 from billing_generator import generate_billing
 from llm_client import LLMResponseError
 from profile_extractor import extract_profile
+from report_html import export_html
 
 
 PROJECT_DESCRIPTION_PATH = Path("project_description.txt")
@@ -112,16 +113,18 @@ def view_recommendations() -> None:
 
 
 def export_report() -> None:
-    """Copy the JSON report into output; HTML export is reserved for Phase 6."""
+    """Copy the JSON report and export its self-contained HTML version."""
     if not REPORT_PATH.is_file():
         print("No cost report found. Choose option 2 to run a complete cost analysis.")
         return
 
     OUTPUT_DIRECTORY.mkdir(parents=True, exist_ok=True)
     exported_json = OUTPUT_DIRECTORY / REPORT_PATH.name
+    exported_html = OUTPUT_DIRECTORY / REPORT_PATH.with_suffix(".html").name
     shutil.copyfile(REPORT_PATH, exported_json)
+    export_html(REPORT_PATH, exported_html)
     print(f"JSON report exported to {exported_json}")
-    print("HTML export is not available yet; it will be added in Phase 6.")
+    print(f"HTML report exported to {exported_html}")
 
 
 def _print_menu() -> None:

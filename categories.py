@@ -7,6 +7,7 @@ SERVICE_CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
     "compute": (
         "ec2", "lambda", "vm", "virtual machine", "container",
         "ecs", "eks", "gke", "compute engine", "instance",
+        "kubernetes", "k8s", "docker", "cloud run", "azure functions",
     ),
     "database": (
         "rds", "mongodb", "postgres", "postgresql", "mysql", "database",
@@ -14,7 +15,7 @@ SERVICE_CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "storage": (
         "s3", "blob", "object storage", "ebs", "disk", "backup",
-        "cloud storage", "storage", "snapshot", "archive",
+        "cloud storage", "storage", "snapshot", "archive", "glacier", "minio",
     ),
     "networking": (
         "cloudfront", "route 53", "route53", "load balancer", "elb",
@@ -25,7 +26,8 @@ SERVICE_CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "monitoring": (
         "cloudwatch", "monitoring", "prometheus", "grafana", "logging",
-        "azure monitor", "log analytics", "analytics", "new relic", "datadog",
+        "azure monitor", "cloud monitoring", "opentelemetry", "log analytics",
+        "analytics", "new relic", "datadog",
     ),
 }
 
