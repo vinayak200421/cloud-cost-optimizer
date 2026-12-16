@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import tempfile
@@ -25,24 +26,34 @@ class RecommendationValidationError(AnalysisError):
     """Raised for recommendation count violations eligible for one retry."""
 
 
+logger = logging.getLogger(__name__)
+
+
 _QUANTIFIED_CLAIM = re.compile(
-    r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(?:[-\u2010-\u2015]\s*)?"
-    r"(k|m)?\s*(hours?|hrs?|gb|tb|mb|requests?|invocations?|users?|"
-    r"instances?|clusters?|cores?|vcpus?|months?|years?|weeks?|days?|"
-    r"percent|%|inr)(?![a-z])",
+    r"(?<![\w.])(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?P<scale>k|m)?\s*"
+    r"(?P<unit>hours?|hrs?|gb|tb|mb|requests?|invocations?|users?|"
+    r"instances?|clusters?|cores?|vcpus?|metrics?|inr|₹|rs\.?|usd|\$)(?![a-z])",
+    re.IGNORECASE,
+)
+_CURRENCY_PREFIX_CLAIM = re.compile(
+    r"(?<![\w.])(?P<unit>inr|₹|rs\.?|usd|\$)\s*"
+    r"(?P<value>\d[\d,]*(?:\.\d+)?)\s*(?P<scale>k|m)?(?!\w)",
     re.IGNORECASE,
 )
 
 
 def _canonical_unit(unit: str) -> str:
     """Normalize common quantity units before matching claims to billing."""
-    normalized = unit.casefold()
+    normalized = unit.casefold().replace("-", "").replace(" ", "")
+    if normalized.startswith("gb"):
+        return "gb"
+    if normalized.startswith("tb"):
+        return "tb"
     aliases = {
         "hour": "hours", "hr": "hours", "hrs": "hours",
         "request": "requests", "invocation": "invocations", "user": "users",
         "instance": "instances", "cluster": "clusters", "core": "cores",
-        "vcpu": "vcpus", "month": "months", "year": "years",
-        "week": "weeks", "day": "days", "%": "percent",
+        "vcpu": "vcpus", "metric": "metrics",
     }
     return aliases.get(normalized, normalized)
 
@@ -53,24 +64,36 @@ def _unsupported_numeric_claims(
 ) -> list[str]:
     """Find quantified claims in recommendation prose absent from billing."""
     billing_facts: set[tuple[float, str]] = set()
+    service_totals: dict[str, float] = defaultdict(float)
     for record in billing_records:
         quantity = float(record["usage_quantity"])
         billing_facts.add((quantity, _canonical_unit(record["unit"])))
-        billing_facts.add((round(float(record["cost_inr"]), 2), "inr"))
+        cost = round(float(record["cost_inr"]), 2)
+        billing_facts.add((cost, "currency"))
+        service_totals[str(record["service"])] += cost
+
+    for service_total in service_totals.values():
+        billing_facts.add((round(service_total, 2), "currency"))
+    billing_facts.add((round(sum(service_totals.values()), 2), "currency"))
 
     unsupported: list[str] = []
     for recommendation in recommendations:
         prose = " ".join(
             [recommendation["title"], recommendation["description"], *recommendation["steps"]]
         )
-        for match in _QUANTIFIED_CLAIM.finditer(prose):
-            value = float(match.group(1).replace(",", ""))
-            scale = match.group(2)
-            if scale:
-                value *= 1_000 if scale.casefold() == "k" else 1_000_000
-            unit = _canonical_unit(match.group(3))
-            if (value, unit) not in billing_facts:
-                unsupported.append(f"{match.group(1)} {match.group(3)}")
+        for pattern in (_QUANTIFIED_CLAIM, _CURRENCY_PREFIX_CLAIM):
+            for match in pattern.finditer(prose):
+                value = float(match.group("value").replace(",", ""))
+                scale = match.group("scale")
+                if scale:
+                    value *= 1_000 if scale.casefold() == "k" else 1_000_000
+                unit = (
+                    "currency"
+                    if match.group("unit").casefold() in {"inr", "₹", "rs", "rs.", "usd", "$"}
+                    else _canonical_unit(match.group("unit"))
+                )
+                if (value, unit) not in billing_facts:
+                    unsupported.append(f"{match.group('value')} {match.group('unit')}")
     return sorted(set(unsupported))
 
 
@@ -112,7 +135,7 @@ def _needs_retry(
     paid_services: set[str],
     billing_records: list[dict[str, Any]],
 ) -> str | None:
-    """Return a correction reason when count or required alternative is missing."""
+    """Return a correction reason when recommendation requirements are missing."""
     if not 6 <= len(recommendations) <= 10:
         return f"expected 6-10 recommendations but received {len(recommendations)}"
 
@@ -122,20 +145,23 @@ def _needs_retry(
         for item in recommendations
     )
     if not has_paid_alternative:
-        return "include an open_source or free_tier alternative to a paid service in the billing"
+        return (
+            "include at least one recommendation with recommendation_type "
+            "open_source or free_tier targeting a paid service in the billing"
+        )
 
-    provider_aliases = {
-        "AWS": ("aws", "amazon"),
-        "Azure": ("azure",),
-        "GCP": ("gcp", "google cloud"),
+    recognized_providers = {"aws", "azure", "gcp", "open source"}
+    mentioned_providers = {
+        provider.strip().casefold()
+        for item in recommendations
+        for provider in item["cloud_providers"]
+        if provider.strip().casefold() in recognized_providers
     }
-    for target, aliases in provider_aliases.items():
-        if not any(
-            any(alias in provider.casefold() for alias in aliases)
-            for item in recommendations
-            for provider in item["cloud_providers"]
-        ):
-            return f"include at least one recommendation targeting {target}"
+    if len(mentioned_providers) < 3:
+        return (
+            "include at least 3 distinct providers across cloud_providers from "
+            "AWS, Azure, GCP, and Open Source; the project's current cloud may count"
+        )
 
     has_open_source = any(
         item["recommendation_type"] == "open_source"
@@ -150,6 +176,19 @@ def _needs_retry(
         claims = ", ".join(unsupported_claims)
         return f"remove unsupported numeric claim(s) from recommendation text: {claims}"
     return None
+
+
+def _removes_service_entirely(recommendation: dict[str, Any]) -> bool:
+    """Recognize explicit recommendations to remove a service completely."""
+    prose = " ".join(
+        [recommendation["title"], recommendation["description"], *recommendation["steps"]]
+    )
+    return (
+        re.search(r"\b(?:remove|decommission|delete|terminate|shut down|eliminate)\b", prose, re.I)
+        is not None
+        and re.search(r"\b(?:all|entire|entirely|completely|fully)\b", prose, re.I) is not None
+        and re.search(re.escape(recommendation["service"]), prose, re.I) is not None
+    )
 
 
 def _normalize_recommendations(
@@ -170,8 +209,15 @@ def _normalize_recommendations(
         else:
             item["current_cost"] = round(max(0.0, float(item["current_cost"])), 2)
 
+        recommendation_type = item["recommendation_type"]
+        if recommendation_type in {"open_source", "free_tier"}:
+            savings_cap = item["current_cost"] * 0.90
+        elif _removes_service_entirely(item):
+            savings_cap = item["current_cost"]
+        else:
+            savings_cap = item["current_cost"] * 0.60
         item["potential_savings"] = round(
-            min(max(0.0, float(item["potential_savings"])), item["current_cost"]),
+            min(max(0.0, float(item["potential_savings"])), savings_cap),
             2,
         )
         normalized.append(item)
@@ -231,9 +277,16 @@ def analyze(
     compared with a single-month budget.
     """
     profile = _read_json(profile_path, "Project profile")
-    _validate_input(profile, PROFILE_SCHEMA, "Project profile")
     if not isinstance(profile, dict):
         raise AnalysisError("Project profile must be a JSON object.")
+    budget_value = profile.get("budget_inr_per_month")
+    if (
+        isinstance(budget_value, bool)
+        or not isinstance(budget_value, (int, float))
+        or budget_value <= 0
+    ):
+        raise AnalysisError("Monthly budget must be greater than zero.")
+    _validate_input(profile, PROFILE_SCHEMA, "Project profile")
 
     billing = _read_json(billing_path, "Billing")
     if not isinstance(billing, list):
@@ -253,7 +306,7 @@ def analyze(
         for service, cost in sorted(service_totals.items(), key=lambda pair: pair[0].casefold())
     }
     total_monthly_cost = round(sum(service_costs.values()), 2)
-    budget = float(profile["budget_inr_per_month"])
+    budget = float(budget_value)
     budget_variance = round(total_monthly_cost - budget, 2)
 
     top_three = {
@@ -268,7 +321,6 @@ def analyze(
 
     base_prompt = optimization_prompt(
         profile_json=json.dumps(profile, ensure_ascii=False),
-        billing_json=json.dumps(latest_records, ensure_ascii=False),
         service_costs_json=json.dumps(service_costs, ensure_ascii=False),
         total_monthly_cost=total_monthly_cost,
         budget=budget,
@@ -291,6 +343,7 @@ def analyze(
                 system_prompt=STRICT_JSON_SYSTEM,
                 user_prompt=prompt,
                 schema=RECOMMENDATIONS_SCHEMA,
+                max_tokens=3000,
             )
             recommendations = _recommendations_from_response(data)
         except RecommendationValidationError as exc:
@@ -308,6 +361,13 @@ def analyze(
 
         retry_reason = _needs_retry(recommendations, paid_services, latest_records)
         if retry_reason is None:
+            break
+        if attempt == 1 and retry_reason.startswith("remove unsupported numeric claim(s)"):
+            logger.warning(
+                "Accepting recommendations after retry with unsupported numeric claim(s): %s",
+                retry_reason,
+            )
+            retry_reason = None
             break
 
     if retry_reason is not None or recommendations is None:
@@ -327,11 +387,10 @@ def analyze(
         if total_monthly_cost
         else 0.0
     )
-    high_impact_recommendations = [
-        item["title"]
+    high_impact_recommendations_count = sum(
+        item["potential_savings"] >= total_monthly_cost * 0.15
         for item in recommendations
-        if item["potential_savings"] >= total_monthly_cost * 0.15
-    ]
+    )
 
     report = {
         "project_name": profile["name"],
@@ -349,7 +408,7 @@ def analyze(
             "total_potential_savings": total_potential_savings,
             "savings_percentage": savings_percentage,
             "recommendations_count": len(recommendations),
-            "high_impact_recommendations": high_impact_recommendations,
+            "high_impact_recommendations": high_impact_recommendations_count,
         },
     }
     _write_report(report, output_path)

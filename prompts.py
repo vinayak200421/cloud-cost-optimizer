@@ -16,7 +16,7 @@ def profile_extraction_prompt(description: str) -> str:
 
 Required JSON fields:
 - name: concise, human-readable Title Case project title with spaces; capitalize every word and each part of a hyphenated word (for example, "E-Commerce Market Analysis Tool"); never return a lowercase slug or identifier
-- budget_inr_per_month: plain number in INR (for example, ₹50,000 becomes 50000)
+- budget_inr_per_month: if a monthly budget is stated, return its plain numeric value in INR (for example, ₹50,000 becomes 50000); if no monthly budget is stated, return null, never 0 or a guess
 - description: concise project summary
 - tech_stack: object containing only technologies explicitly mentioned; use lowercase keys such as frontend, backend, database, proxy, and hosting
 - non_functional_requirements: list of explicitly mentioned requirements; use [] if none
@@ -50,19 +50,15 @@ names. All cost_inr values must be positive numbers."""
 
 def optimization_prompt(
     profile_json: str,
-    billing_json: str,
     service_costs_json: str,
     total_monthly_cost: float,
     budget: float,
 ) -> str:
     """Build the user prompt for multi-cloud optimization recommendations."""
-    return f"""Analyze this project profile, billing data, and Python-computed totals:
+    return f"""Analyze this project profile and Python-computed service totals:
 
 PROFILE:
 {profile_json}
-
-BILLING:
-{billing_json}
 
 PYTHON-COMPUTED SERVICE COSTS:
 {service_costs_json}
@@ -78,20 +74,28 @@ Each item must contain title, service, current_cost, potential_savings,
 recommendation_type, description, implementation_effort, risk_level, steps,
 and cloud_providers. implementation_effort and risk_level must be exactly the
 lowercase strings "low", "medium", or "high". Use the Python-computed service costs as current_cost.
-Use only numeric usage and cost figures present in the supplied billing and
-Python-computed totals. Never invent usage quantities, instance counts, traffic,
-resource sizes, contract terms, time periods, savings percentages, or other numeric
-facts in titles, descriptions, or steps. For example, do not claim "1-year" or
-"30% savings" unless that exact figure is supported by the input data. The
-potential_savings and current_cost fields may contain realistic numeric INR estimates.
-To avoid unsupported claims, do not use digits or numerical quantities in title,
-description, or steps; express recommendations qualitatively. Numeric current_cost
-and potential_savings fields are the only exceptions. Do not spell out quantities
-as words either (for example, "one-year", "twelve-month", or "two weeks"); omit
-unsupported durations entirely.
+Use only numeric cost figures present in the Python-computed totals. Never invent
+usage quantities, instance counts, traffic, resource sizes, contract terms, time
+periods, savings percentages, or other numeric facts in titles, descriptions, or
+steps. For example, do not claim "1-year" or "30% savings" unless that exact
+figure is supported by the input data. The potential_savings and current_cost
+fields may contain realistic numeric INR estimates.
 Keep savings realistic and within the current service cost.
-Provide at least one actionable alternative targeting each of AWS, Azure, and GCP;
-include the target provider in cloud_providers for each such recommendation.
+Prioritize optimizations within the project's current cloud first, including
+reserved instances or savings plans when supported, right-sizing, cheaper service
+tiers, and shutting down resources during off-hours when appropriate. Recommend
+cross-cloud migrations no more than twice across the entire response. For each
+migration, identify egress and migration costs as risks.
+For recommendations that continue using paid resources, potential_savings must
+be strictly less than current_cost. Use savings equal to 100% of current_cost
+only when the billed service is removed entirely and no paid replacement resource
+is needed.
+Do not invent technical capabilities or configuration options. Every implementation
+step must be valid for the named service and proposed change.
+Prioritize recommendations for the highest-cost services first, ordered by their
+Python-computed monthly costs.
+Across all recommendations, include at least 3 distinct providers in cloud_providers
+from AWS, Azure, GCP, and Open Source; the project's current cloud may count.
 Include at least one open-source or free-tier recommendation that targets a paid
 service present in the billing and names a specific alternative tool, such as
 self-hosted MongoDB Community, Prometheus/Grafana, or Caddy. For open-source
@@ -103,17 +107,6 @@ do not launch, provision, or add paid EC2/VM instances, EKS/Kubernetes clusters,
 gateways, or parallel infrastructure. Reuse only existing billed resources for
 self-hosted tools. A provider migration must replace an existing paid service and
 include retiring that service; do not run both as added ongoing infrastructure.
-Do not assume free-tier eligibility, limits, or pricing unless the input explicitly
-establishes them; prefer the open-source option when eligibility is unknown.
-Do not describe Lambda reserved concurrency as a pricing discount, and do not
-recommend reserved or committed-use pricing unless billing explicitly supports the
-service's eligibility and commitment terms. When migrating a billed service to
-another provider, include a step to decommission, delete, or terminate its existing
-billed resources; changing configuration or lifecycle policies alone does not stop
-the original service's charges. Do not claim that provider accounts, subscriptions,
-or spare capacity exist unless the input says so. Prometheus is for metrics, not
-logs, so do not present it as a replacement for log ingestion or storage.
-Never recommend replacing Nginx when it is already in the project stack or billing.
 Prefer resizing or reconfiguring existing resources. recommendation_type must be one of:
 open_source, free_tier, alternative_provider, right_sizing,
 reserved_instances, optimization, storage_tiering."""

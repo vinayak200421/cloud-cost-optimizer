@@ -7,9 +7,17 @@ import os
 import tempfile
 from pathlib import Path
 
+from jsonschema import ValidationError, validate
+
 from llm_client import call_llm_json
 from prompts import profile_extraction_prompt, STRICT_JSON_SYSTEM
-from schemas import PROFILE_SCHEMA
+from schemas import PROFILE_EXTRACTION_SCHEMA, PROFILE_SCHEMA
+
+
+NO_MONTHLY_BUDGET_MESSAGE = (
+    "No monthly budget found in the description. Please include a budget, "
+    "e.g. 'My monthly budget is 5000.'"
+)
 
 
 def extract_profile(description_path: str | Path, output_path: str | Path) -> dict:
@@ -42,11 +50,22 @@ def extract_profile(description_path: str | Path, output_path: str | Path) -> di
     profile = call_llm_json(
         system_prompt=STRICT_JSON_SYSTEM,
         user_prompt=profile_extraction_prompt(description),
-        schema=PROFILE_SCHEMA,
+        schema=PROFILE_EXTRACTION_SCHEMA,
+        max_tokens=1000,
     )
 
     if not isinstance(profile, dict):
         raise ValueError("Profile extraction returned a JSON array instead of an object.")
+
+    budget = profile.get("budget_inr_per_month")
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0:
+        raise ValueError(NO_MONTHLY_BUDGET_MESSAGE)
+
+    try:
+        validate(instance=profile, schema=PROFILE_SCHEMA)
+    except ValidationError as exc:
+        location = ".".join(str(part) for part in exc.absolute_path) or "root"
+        raise ValueError(f"Profile schema invalid at {location}: {exc.message}") from exc
 
     temporary_path: Path | None = None
     try:

@@ -140,6 +140,7 @@ def test_retry_succeeds(tmp_path: Path) -> None:
 
     assert len(result) == 12
     assert mock_llm.call_count == 2
+    assert all(call.kwargs["max_tokens"] == 3500 for call in mock_llm.call_args_list)
     assert json.loads(output_path.read_text(encoding="utf-8")) == result
 
 

@@ -12,7 +12,7 @@ from jsonschema import validate
 from jsonschema.exceptions import ValidationError
 
 from llm_client import LLMResponseError
-from profile_extractor import extract_profile
+from profile_extractor import NO_MONTHLY_BUDGET_MESSAGE, extract_profile
 from schemas import PROFILE_SCHEMA
 
 
@@ -70,6 +70,7 @@ def test_extract_profile_writes_indented_json(tmp_path: Path) -> None:
     assert json.loads(output_path.read_text(encoding="utf-8")) == mock_profile
     assert "\n  \"name\"" in output_path.read_text(encoding="utf-8")
     mock_llm.assert_called_once()
+    assert mock_llm.call_args.kwargs["max_tokens"] == 1000
 
 
 def test_missing_description_has_clear_error(tmp_path: Path) -> None:
@@ -97,10 +98,11 @@ def test_llm_error_preserves_existing_output_and_cleans_temp_files(tmp_path: Pat
     assert not [path for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
 
 
-def test_profile_schema_rejects_negative_budget() -> None:
+@pytest.mark.parametrize("budget", [0, -1, None])
+def test_profile_schema_rejects_nonpositive_budget(budget: int | None) -> None:
     profile = {
         "name": "Example",
-        "budget_inr_per_month": -1,
+        "budget_inr_per_month": budget,
         "description": "Example description",
         "tech_stack": {},
         "non_functional_requirements": [],
@@ -108,6 +110,30 @@ def test_profile_schema_rejects_negative_budget() -> None:
 
     with pytest.raises(ValidationError):
         validate(instance=profile, schema=PROFILE_SCHEMA)
+
+
+@pytest.mark.parametrize("budget", [None, 0, -100])
+def test_missing_or_nonpositive_budget_does_not_write_profile(
+    tmp_path: Path,
+    budget: int | None,
+) -> None:
+    description_path = tmp_path / "project_description.txt"
+    output_path = tmp_path / "project_profile.json"
+    description_path.write_text("A project without a usable budget", encoding="utf-8")
+    llm_profile = {
+        "name": "Example Project",
+        "budget_inr_per_month": budget,
+        "description": "Example description",
+        "tech_stack": {},
+        "non_functional_requirements": [],
+    }
+
+    with patch("profile_extractor.call_llm_json", return_value=llm_profile):
+        with pytest.raises(ValueError, match="No monthly budget found") as error:
+            extract_profile(description_path, output_path)
+
+    assert str(error.value) == NO_MONTHLY_BUDGET_MESSAGE
+    assert not output_path.exists()
 
 
 @pytest.mark.integration

@@ -42,7 +42,7 @@ def make_report() -> dict:
             "total_potential_savings": 110,
             "savings_percentage": 4.4,
             "recommendations_count": 2,
-            "high_impact_recommendations": [],
+            "high_impact_recommendations": 2,
         },
     }
 
@@ -71,6 +71,8 @@ def test_html_contains_project_totals_and_sorted_cards(tmp_path: Path) -> None:
     assert "Potential savings: INR 100.00" in content
     assert 'class="badge type right_sizing">right sizing</b>' in content
     assert "Effort" in content and "Risk" in content
+    assert "High-impact recommendations" in content
+    assert "<strong>2</strong>" in content
     assert "AWS" in content and "Azure" in content
     assert "<ol>" in content and "<li>Review usage</li>" in content
     assert "<style>" in content
@@ -121,3 +123,17 @@ def test_html_handles_zero_recommendations(tmp_path: Path) -> None:
     assert "No recommendations available." in content
     assert "INR 0.00" in content
     assert output_path.is_file()
+
+
+def test_html_handles_zero_budget_without_dividing_by_zero(tmp_path: Path) -> None:
+    report = make_report()
+    report["analysis"]["budget"] = 0
+    report["analysis"]["is_over_budget"] = True
+    report_path = write_report(tmp_path, report)
+    output_path = tmp_path / "zero-budget.html"
+
+    export_html(report_path, output_path)
+
+    content = output_path.read_text(encoding="utf-8")
+    assert "width: 0.00%" in content
+    assert "Over budget" in content

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 from pathlib import Path
 from typing import Any
 
 from analyzer import analyze
 from billing_generator import generate_billing
 from llm_client import LLMResponseError
-from profile_extractor import extract_profile
+from profile_extractor import NO_MONTHLY_BUDGET_MESSAGE, extract_profile
 from report_html import export_html
 
 
@@ -39,21 +40,30 @@ def _read_report() -> dict[str, Any]:
 
 def enter_new_project_description() -> None:
     """Read a multi-line description, save it, and extract its profile."""
-    print("Enter the project description. Submit an empty line to finish:")
-    lines: list[str] = []
     while True:
-        line = input()
-        if line == "":
-            break
-        lines.append(line)
+        print("Enter the project description. Submit an empty line to finish:")
+        lines: list[str] = []
+        while True:
+            line = input()
+            if line == "":
+                break
+            lines.append(line)
 
-    description = "\n".join(lines).strip()
-    if not description:
-        print("Description is empty; nothing was saved.")
-        return
+        description = "\n".join(lines).strip()
+        if not description:
+            print("Description is empty; nothing was saved.")
+            return
 
-    PROJECT_DESCRIPTION_PATH.write_text(description + "\n", encoding="utf-8")
-    profile = extract_profile(PROJECT_DESCRIPTION_PATH, PROJECT_PROFILE_PATH)
+        PROJECT_DESCRIPTION_PATH.write_text(description + "\n", encoding="utf-8")
+        try:
+            profile = extract_profile(PROJECT_DESCRIPTION_PATH, PROJECT_PROFILE_PATH)
+        except ValueError as exc:
+            if str(exc) != NO_MONTHLY_BUDGET_MESSAGE:
+                raise
+            print(exc)
+            continue
+        break
+
     print(f"Project: {profile['name']}")
     print(f"Monthly budget: {format_inr(profile['budget_inr_per_month'])}")
     tech_stack = profile.get("tech_stack", {})
@@ -77,6 +87,7 @@ def run_complete_cost_analysis() -> None:
 
     print("Generating synthetic billing...")
     generate_billing(PROJECT_PROFILE_PATH, MOCK_BILLING_PATH)
+    time.sleep(5)
     print("Analyzing costs and generating recommendations...")
     report = analyze(PROJECT_PROFILE_PATH, MOCK_BILLING_PATH, REPORT_PATH)
 

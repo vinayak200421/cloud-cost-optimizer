@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from typing import Any
 
 from dotenv import load_dotenv
@@ -77,11 +78,32 @@ def _format_api_error(exc: Exception) -> str:
     return f"Groq request failed: {exc}"
 
 
+def _create_completion(client: Groq, request: dict[str, Any]) -> Any:
+    """Retry rate-limited Groq requests up to three total attempts."""
+    for attempt in range(3):
+        try:
+            return client.chat.completions.create(**request)
+        except groq.RateLimitError as exc:
+            if attempt == 2:
+                raise
+
+            response = getattr(exc, "response", None)
+            headers = getattr(response, "headers", {})
+            retry_after = headers.get("retry-after") if headers else None
+            try:
+                wait_seconds = max(0.0, float(retry_after)) if retry_after is not None else 60.0
+            except (TypeError, ValueError):
+                wait_seconds = 60.0
+            print(f"Rate limit hit, waiting {wait_seconds:g}s...")
+            time.sleep(wait_seconds)
+
+
 def call_llm_json(
     system_prompt: str,
     user_prompt: str,
     schema: dict[str, Any] | None = None,
     max_retries: int = 1,
+    max_tokens: int = 3000,
 ) -> dict[str, Any] | list[Any]:
     """Call Groq and return strict JSON validated against an optional schema.
 
@@ -113,12 +135,12 @@ def call_llm_json(
                 ],
                 "temperature": 0.2,
                 "response_format": {"type": "json_object"},
-                "max_completion_tokens": 8192,
+                "max_completion_tokens": max_tokens,
             }
             if reasoning_effort_enabled:
                 request["reasoning_effort"] = "low"
 
-            response = client.chat.completions.create(**request)
+            response = _create_completion(client, request)
             content = response.choices[0].message.content
             if not content:
                 raise json.JSONDecodeError("LLM returned an empty response", "", 0)

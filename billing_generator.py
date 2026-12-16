@@ -152,6 +152,7 @@ def generate_billing(profile_path: str | Path, output_path: str | Path) -> list[
                 system_prompt=STRICT_JSON_SYSTEM,
                 user_prompt=user_prompt,
                 schema=BILLING_SCHEMA,
+                max_tokens=3500,
             )
             if isinstance(data, dict) and isinstance(data.get("records"), list):
                 actual_record_count = len(data["records"])

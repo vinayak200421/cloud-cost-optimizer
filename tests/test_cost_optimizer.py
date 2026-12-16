@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import cost_optimizer
 from llm_client import LLMResponseError
+from profile_extractor import NO_MONTHLY_BUDGET_MESSAGE
 
 
 def patch_paths(monkeypatch, tmp_path: Path) -> None:
@@ -48,7 +49,7 @@ def sample_report() -> dict:
             "total_potential_savings": 500,
             "savings_percentage": 18.18,
             "recommendations_count": 1,
-            "high_impact_recommendations": [],
+            "high_impact_recommendations": 0,
         },
     }
 
@@ -97,6 +98,33 @@ def test_empty_description_is_rejected(monkeypatch, tmp_path: Path, capsys) -> N
     assert "Description is empty" in capsys.readouterr().out
 
 
+def test_missing_budget_message_prompts_for_description_again(
+    monkeypatch,
+    tmp_path: Path,
+    capsys,
+) -> None:
+    patch_paths(monkeypatch, tmp_path)
+    inputs = iter(["No budget mentioned", "", "Budget is 5000", ""])
+    monkeypatch.setattr("builtins.input", lambda *args: next(inputs))
+    profile = {
+        "name": "Example App",
+        "budget_inr_per_month": 5000,
+        "tech_stack": {},
+    }
+
+    with patch(
+        "cost_optimizer.extract_profile",
+        side_effect=[ValueError(NO_MONTHLY_BUDGET_MESSAGE), profile],
+    ) as mock_extract:
+        cost_optimizer.enter_new_project_description()
+
+    assert mock_extract.call_count == 2
+    assert cost_optimizer.PROJECT_DESCRIPTION_PATH.read_text(encoding="utf-8") == "Budget is 5000\n"
+    output = capsys.readouterr().out
+    assert NO_MONTHLY_BUDGET_MESSAGE in output
+    assert "Monthly budget: INR 5,000.00" in output
+
+
 def test_analysis_without_profile_points_to_option_one(
     monkeypatch,
     tmp_path: Path,
@@ -125,6 +153,7 @@ def test_analysis_builds_missing_profile_from_existing_description(
     with (
         patch("cost_optimizer.extract_profile", side_effect=fake_extract),
         patch("cost_optimizer.generate_billing") as mock_billing,
+        patch("cost_optimizer.time.sleep") as mock_sleep,
         patch("cost_optimizer.analyze", return_value=sample_report()) as mock_analyze,
     ):
         cost_optimizer.run_complete_cost_analysis()
@@ -138,6 +167,7 @@ def test_analysis_builds_missing_profile_from_existing_description(
         cost_optimizer.MOCK_BILLING_PATH,
         cost_optimizer.REPORT_PATH,
     )
+    mock_sleep.assert_called_once_with(5)
     output = capsys.readouterr().out
     assert "Generating synthetic billing" in output
     assert "Analyzing costs" in output
@@ -159,6 +189,7 @@ def test_analysis_headline_marks_over_budget(monkeypatch, tmp_path: Path, capsys
 
     with (
         patch("cost_optimizer.generate_billing"),
+        patch("cost_optimizer.time.sleep"),
         patch("cost_optimizer.analyze", return_value=over_budget_report),
     ):
         cost_optimizer.run_complete_cost_analysis()
