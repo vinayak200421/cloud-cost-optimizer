@@ -1,0 +1,14 @@
+{
+  "name": "Food Delivery App",
+  "budget_inr_per_month": 50000,
+  "description": "A food delivery application targeting 10,000 monthly users, built with Node.js and PostgreSQL, featuring object storage for images, monitoring, and basic analytics.",
+  "tech_stack": {
+    "backend": "node.js",
+    "database": "postgresql"
+  },
+  "non_functional_requirements": [
+    "scalability",
+    "cost efficiency",
+    "uptime monitoring"
+  ]
+}

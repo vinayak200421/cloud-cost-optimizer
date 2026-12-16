@@ -109,22 +109,22 @@ Choose an option: 1
 Enter the project description. Submit an empty line to finish:
 Build an e-commerce market analysis tool. Monthly budget: INR 3,000.
 
-Project: Market Analysis Tool
+Project: E-Commerce Market Analysis Tool
 Monthly budget: INR 3,000.00
 
 Choose an option: 2
 Generating synthetic billing...
 Analyzing costs and generating recommendations...
-Total cost: INR 3,605.00
+Total cost: INR 3,360.00
 Budget: INR 3,000.00
-Variance: INR 605.00
+Variance: INR 360.00
 Status: OVER BUDGET
 
 Choose an option: 3
 1. Switch EC2 On-Demand to Reserved Instances
 ...
-Total potential savings: INR 790.00
-Savings percentage: 21.91%
+Total potential savings: INR 1,030.00
+Savings percentage: 30.65%
 
 Choose an option: 4
 JSON report exported to output\cost_optimization_report.json
@@ -137,10 +137,6 @@ The example descriptions are in [`samples/ecommerce/`](samples/ecommerce/) and
 [`samples/food_delivery/`](samples/food_delivery/). Each completed sample
 contains the description, extracted profile, generated billing, JSON report,
 and HTML report.
-
-The descriptions are present, but the generated artifacts could not be
-completed in this run because the Groq API daily request limit was reached.
-They have not been fabricated or manually edited.
 
 ## Project structure
 
@@ -169,9 +165,10 @@ They have not been fabricated or manually edited.
 - **Arithmetic stays in Python.** The LLM supplies structured project data,
   synthetic billing, and recommendation text; application code calculates
   totals, budget variance, rankings, and savings summaries.
-- **Savings are post-processed.** Recommendation savings are clamped to
-  non-negative values and the current service cost; aggregate savings are
-  scaled if they would exceed the total monthly bill.
+- **Savings are post-processed.** Per-recommendation savings are clamped to
+  non-negative values and the current service cost; combined savings for
+  recommendations targeting one service are capped at that service's monthly
+  cost, and overall savings are capped at the total monthly bill.
 - **JSON Schema validation** checks LLM responses and persisted reports.
 - **Stricter retries** correct invalid JSON, schema responses, or generated
   data that fails application-level checks.
@@ -206,6 +203,7 @@ Integration tests are marked `integration` and require `GROQ_API_KEY`.
 ## Tools Used
 
 - GitHub Copilot (AI-assisted development)
+- Claude (guidance)
 - Groq API with model `openai/gpt-oss-20b` (Hugging Face free tier was not
   usable)
 - Python libraries: `groq`, `python-dotenv`, `jsonschema`, `pytest`

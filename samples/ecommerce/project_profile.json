@@ -1,0 +1,13 @@
+{
+  "name": "E-Commerce Market Analysis Tool",
+  "budget_inr_per_month": 3000,
+  "description": "A tool to track the highest-selling products each month for e-commerce platforms.",
+  "tech_stack": {
+    "frontend": "react",
+    "backend": "node.js",
+    "database": "mongodb",
+    "proxy": "nginx",
+    "hosting": "aws"
+  },
+  "non_functional_requirements": []
+}

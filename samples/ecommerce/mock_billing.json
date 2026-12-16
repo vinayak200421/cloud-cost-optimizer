@@ -1,0 +1,178 @@
+[
+  {
+    "month": "2024-12",
+    "service": "EC2",
+    "resource_id": "i-0abc123def",
+    "region": "ap-south-1",
+    "usage_type": "On-Demand",
+    "usage_quantity": 50,
+    "unit": "Hours",
+    "cost_inr": 500.0,
+    "desc": "Compute instance for backend processing"
+  },
+  {
+    "month": "2024-12",
+    "service": "Lambda",
+    "resource_id": "arn:aws:lambda:ap-south-1:123456789012:function:processData",
+    "region": "ap-south-1",
+    "usage_type": "Invocations",
+    "usage_quantity": 200000,
+    "unit": "Invocations",
+    "cost_inr": 200.0,
+    "desc": "Serverless function for data aggregation"
+  },
+  {
+    "month": "2024-12",
+    "service": "EC2",
+    "resource_id": "i-0def456ghi",
+    "region": "ap-south-1",
+    "usage_type": "On-Demand",
+    "usage_quantity": 30,
+    "unit": "Hours",
+    "cost_inr": 300.0,
+    "desc": "Compute instance for API gateway"
+  },
+  {
+    "month": "2024-12",
+    "service": "MongoDB Atlas",
+    "resource_id": "cluster0",
+    "region": "ap-south-1",
+    "usage_type": "Cluster",
+    "usage_quantity": 1,
+    "unit": "Cluster",
+    "cost_inr": 400.0,
+    "desc": "Managed MongoDB cluster"
+  },
+  {
+    "month": "2024-12",
+    "service": "MongoDB Atlas",
+    "resource_id": "cluster1",
+    "region": "ap-south-1",
+    "usage_type": "Cluster",
+    "usage_quantity": 1,
+    "unit": "Cluster",
+    "cost_inr": 400.0,
+    "desc": "Secondary MongoDB cluster for analytics"
+  },
+  {
+    "month": "2024-12",
+    "service": "MongoDB Atlas",
+    "resource_id": "cluster2",
+    "region": "ap-south-1",
+    "usage_type": "Cluster",
+    "usage_quantity": 1,
+    "unit": "Cluster",
+    "cost_inr": 400.0,
+    "desc": "Backup MongoDB cluster"
+  },
+  {
+    "month": "2024-12",
+    "service": "S3",
+    "resource_id": "bucket-ecom-analytics",
+    "region": "ap-south-1",
+    "usage_type": "Storage",
+    "usage_quantity": 200,
+    "unit": "GB-Month",
+    "cost_inr": 200.0,
+    "desc": "Object storage for analytics data"
+  },
+  {
+    "month": "2024-12",
+    "service": "S3",
+    "resource_id": "bucket-ecom-logs",
+    "region": "ap-south-1",
+    "usage_type": "Storage",
+    "usage_quantity": 100,
+    "unit": "GB-Month",
+    "cost_inr": 100.0,
+    "desc": "Object storage for logs"
+  },
+  {
+    "month": "2024-12",
+    "service": "EBS",
+    "resource_id": "vol-0abc123def",
+    "region": "ap-south-1",
+    "usage_type": "Volume",
+    "usage_quantity": 50,
+    "unit": "GB-Month",
+    "cost_inr": 150.0,
+    "desc": "Block storage for EC2 instances"
+  },
+  {
+    "month": "2024-12",
+    "service": "EBS",
+    "resource_id": "vol-0def456ghi",
+    "region": "ap-south-1",
+    "usage_type": "Volume",
+    "usage_quantity": 30,
+    "unit": "GB-Month",
+    "cost_inr": 90.0,
+    "desc": "Block storage for database"
+  },
+  {
+    "month": "2024-12",
+    "service": "EBS",
+    "resource_id": "vol-0ghi789jkl",
+    "region": "ap-south-1",
+    "usage_type": "Volume",
+    "usage_quantity": 20,
+    "unit": "GB-Month",
+    "cost_inr": 60.0,
+    "desc": "Block storage for backups"
+  },
+  {
+    "month": "2024-12",
+    "service": "Nginx",
+    "resource_id": "nginx-frontend",
+    "region": "ap-south-1",
+    "usage_type": "Load Balancer",
+    "usage_quantity": 100,
+    "unit": "Hours",
+    "cost_inr": 200.0,
+    "desc": "Load balancer for frontend traffic"
+  },
+  {
+    "month": "2024-12",
+    "service": "Nginx",
+    "resource_id": "nginx-backend",
+    "region": "ap-south-1",
+    "usage_type": "Load Balancer",
+    "usage_quantity": 80,
+    "unit": "Hours",
+    "cost_inr": 160.0,
+    "desc": "Load balancer for backend traffic"
+  },
+  {
+    "month": "2024-12",
+    "service": "Nginx",
+    "resource_id": "nginx-api",
+    "region": "ap-south-1",
+    "usage_type": "Load Balancer",
+    "usage_quantity": 60,
+    "unit": "Hours",
+    "cost_inr": 120.0,
+    "desc": "Load balancer for API gateway"
+  },
+  {
+    "month": "2024-12",
+    "service": "CloudWatch",
+    "resource_id": "cw-logs",
+    "region": "ap-south-1",
+    "usage_type": "Logs",
+    "usage_quantity": 500,
+    "unit": "GB",
+    "cost_inr": 50.0,
+    "desc": "Monitoring logs"
+  },
+  {
+    "month": "2024-12",
+    "service": "CloudWatch",
+    "resource_id": "cw-metrics",
+    "region": "ap-south-1",
+    "usage_type": "Metrics",
+    "usage_quantity": 2000,
+    "unit": "Metrics",
+    "cost_inr": 30.0,
+    "desc": "Monitoring metrics"
+  }
+]

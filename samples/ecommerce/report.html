@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Commerce Market Analysis Tool | Cloud cost report</title>
+<style>
+:root { color-scheme: light; --ink: #17252a; --muted: #52666d; --paper: #f3f6f5; --line: #d7e0de; --teal: #087e78; --green: #237a4b; --red: #b33a3a; --amber: #a45b08; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", Arial, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 38px 24px 64px; }
+header { border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+.eyebrow { color: var(--teal); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+h1 { margin: 6px 0 0; font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; }
+h2 { margin: 32px 0 14px; font-size: 21px; }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.metric { border: 1px solid var(--line); background: #fff; padding: 16px; border-radius: 6px; }
+.metric span { display: block; color: var(--muted); font-size: 13px; }
+.metric strong { display: block; margin-top: 5px; font-size: 21px; overflow-wrap: anywhere; }
+.badge { display: inline-block; border-radius: 3px; padding: 2px 8px; font-size: 12px; font-weight: 700; text-transform: capitalize; background: #e7eceb; color: var(--ink); }
+.badge.low, .status.under { background: #e1f2e8; color: var(--green); }
+.badge.medium { background: #fff0d9; color: var(--amber); }
+.badge.high, .status.over { background: #fbe4e2; color: var(--red); }
+.badge.type { background: #e4edf5; color: #315a78; }
+.budget-track { height: 14px; margin-top: 18px; border-radius: 7px; background: #dce5e3; overflow: hidden; }
+.budget-fill { width: 100.00%; height: 100%; background: var(--teal); }
+.status { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 3px; font-size: 13px; font-weight: 700; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+td { text-align: right; font-variant-numeric: tabular-nums; }
+.high-cost { display: flex; flex-wrap: wrap; gap: 9px 24px; padding-left: 20px; }
+.recommendations { display: grid; gap: 12px; }
+.recommendation { border: 1px solid var(--line); border-left: 4px solid var(--teal); background: #fff; padding: 16px 18px; border-radius: 5px; }
+.recommendation-heading { display: flex; align-items: flex-start; gap: 10px; }
+.recommendation h3 { margin: 0; font-size: 18px; }
+.ordinal { color: var(--teal); font-weight: 700; font-variant-numeric: tabular-nums; }
+.recommendation-service { color: var(--muted); margin: 6px 0; }
+.recommendation-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.saving { color: var(--green); }
+.providers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.provider { background: #e5f1ef; color: #155e59; border-radius: 3px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+.recommendation ol { margin: 12px 0 0; padding-left: 24px; }
+.empty { color: var(--muted); font-style: italic; }
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.summary-item { border-top: 1px solid var(--line); padding: 12px 0; }
+@media (max-width: 640px) { main { padding: 24px 16px 42px; } h1 { font-size: 26px; } .metrics, .summary { grid-template-columns: 1fr; } .metric strong { font-size: 19px; } }
+</style>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">Cloud cost optimization report</div><h1>E-Commerce Market Analysis Tool</h1></header>
+<section aria-labelledby="budget-title">
+<h2 id="budget-title">Budget vs. cost</h2>
+<div class="metrics">
+  <div class="metric"><span>Monthly cost</span><strong>INR 3,360.00</strong></div>
+  <div class="metric"><span>Monthly budget</span><strong>INR 3,000.00</strong></div>
+  <div class="metric"><span>Variance</span><strong>INR 360.00</strong></div>
+</div>
+<div class="budget-track" role="img" aria-label="Cost is 100 percent of budget"><div class="budget-fill"></div></div>
+<span class="status over">Over budget</span>
+</section>
+<section aria-labelledby="service-title"><h2 id="service-title">Service costs</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Service</th><th scope="col">Monthly cost</th></tr></thead><tbody><tr><th scope="row">MongoDB Atlas</th><td>INR 1,200.00</td></tr><tr><th scope="row">EC2</th><td>INR 800.00</td></tr><tr><th scope="row">Nginx</th><td>INR 480.00</td></tr><tr><th scope="row">EBS</th><td>INR 300.00</td></tr><tr><th scope="row">S3</th><td>INR 300.00</td></tr><tr><th scope="row">Lambda</th><td>INR 200.00</td></tr><tr><th scope="row">CloudWatch</th><td>INR 80.00</td></tr></tbody></table></div>
+</section>
+<section aria-labelledby="high-cost-title"><h2 id="high-cost-title">High-cost services</h2><ul class="high-cost"><li>MongoDB Atlas</li><li>EC2</li><li>Nginx</li></ul></section>
+<section aria-labelledby="recommendations-title"><h2 id="recommendations-title">Recommendations</h2><div class="recommendations"><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">01</span><h3>Self-hosted MongoDB Community on existing EC2</h3></div>
+    <p class="recommendation-service">MongoDB Atlas | current cost INR 1,200.00</p>
+  <p>Move database workload to a community edition instance on an existing EC2 instance</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 1,200.00</strong>
+        <span>Type <b class="badge type open_source">open source</b></span>
+    <span>Effort <b class="badge high">high</b></span>
+    <span>Risk <b class="badge high">high</b></span>
+  </div>
+  <div class="providers"><span class="provider">Open Source</span></div>
+  <ol><li>Install MongoDB Community on EC2</li><li>Migrate data from Atlas</li><li>Update application connection strings</li><li>Delete Atlas clusters</li></ol>
+</article><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">02</span><h3>Consolidate MongoDB Atlas clusters</h3></div>
+    <p class="recommendation-service">MongoDB Atlas | current cost INR 1,200.00</p>
+  <p>Merge secondary and backup clusters into a single cluster with appropriate tier</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 300.00</strong>
+        <span>Type <b class="badge type right_sizing">right sizing</b></span>
+    <span>Effort <b class="badge medium">medium</b></span>
+    <span>Risk <b class="badge medium">medium</b></span>
+  </div>
+  <div class="providers"><span class="provider">AWS</span></div>
+  <ol><li>Evaluate data access patterns</li><li>Select a single cluster tier</li><li>Migrate data to new cluster</li><li>Delete unused clusters</li></ol>
+</article><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">03</span><h3>Optimize EC2 instance usage</h3></div>
+    <p class="recommendation-service">EC2 | current cost INR 800.00</p>
+  <p>Adjust instance types to match actual CPU and memory demand</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 200.00</strong>
+        <span>Type <b class="badge type right_sizing">right sizing</b></span>
+    <span>Effort <b class="badge medium">medium</b></span>
+    <span>Risk <b class="badge medium">medium</b></span>
+  </div>
+  <div class="providers"><span class="provider">AWS</span></div>
+  <ol><li>Analyze CPU/memory metrics</li><li>Select smaller instance types</li><li>Update launch configurations</li><li>Monitor performance</li></ol>
+</article><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">04</span><h3>Migrate S3 storage to Google Cloud Storage</h3></div>
+    <p class="recommendation-service">S3 | current cost INR 300.00</p>
+  <p>Transfer object storage to a comparable bucket in GCP</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 100.00</strong>
+        <span>Type <b class="badge type alternative_provider">alternative provider</b></span>
+    <span>Effort <b class="badge medium">medium</b></span>
+    <span>Risk <b class="badge medium">medium</b></span>
+  </div>
+  <div class="providers"><span class="provider">GCP</span></div>
+  <ol><li>Export data from S3</li><li>Create GCS bucket</li><li>Import data</li><li>Delete S3 buckets</li></ol>
+</article><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">05</span><h3>Replace CloudWatch Logs with Azure Monitor Logs</h3></div>
+    <p class="recommendation-service">CloudWatch | current cost INR 80.00</p>
+  <p>Move log ingestion and retention to Azure Monitor</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 30.00</strong>
+        <span>Type <b class="badge type alternative_provider">alternative provider</b></span>
+    <span>Effort <b class="badge medium">medium</b></span>
+    <span>Risk <b class="badge medium">medium</b></span>
+  </div>
+  <div class="providers"><span class="provider">Azure</span></div>
+  <ol><li>Export logs from CloudWatch</li><li>Configure Azure Monitor workspace</li><li>Import logs</li><li>Delete CloudWatch log groups</li></ol>
+</article><article class="recommendation">
+  <div class="recommendation-heading"><span class="ordinal">06</span><h3>Self-hosted Prometheus and Grafana for metrics</h3></div>
+    <p class="recommendation-service">CloudWatch | current cost INR 80.00</p>
+  <p>Deploy Prometheus and Grafana on existing EC2 instances to collect metrics</p>
+  <div class="recommendation-meta"><strong class="saving">Potential savings: INR 20.00</strong>
+        <span>Type <b class="badge type open_source">open source</b></span>
+    <span>Effort <b class="badge medium">medium</b></span>
+    <span>Risk <b class="badge low">low</b></span>
+  </div>
+  <div class="providers"><span class="provider">Open Source</span></div>
+  <ol><li>Install Prometheus on EC2</li><li>Configure exporters</li><li>Set up Grafana dashboards</li><li>Remove CloudWatch metrics ingestion</li></ol>
+</article></div></section>
+<section aria-labelledby="summary-title"><h2 id="summary-title">Summary</h2>
+<div class="summary">
+  <div class="summary-item"><span>Total potential savings</span><strong>INR 1,850.00</strong></div>
+  <div class="summary-item"><span>Savings percentage</span><strong>55.06%</strong></div>
+  <div class="summary-item"><span>Recommendations</span><strong>6</strong></div>
+  <div class="summary-item"><span>High-impact recommendations</span><ul><li>Self-hosted MongoDB Community on existing EC2</li></ul></div>
+</div>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+  "project_name": "Food Delivery App",
+  "analysis": {
+    "analysis_month": "2024-11",
+    "total_monthly_cost": 35300.0,
+    "budget": 50000.0,
+    "budget_variance": -14700.0,
+    "service_costs": {
+      "API Gateway": 2000.0,
+      "CloudFront": 3000.0,
+      "CloudWatch": 750.0,
+      "EBS": 3500.0,
+      "EC2": 6000.0,
+      "Lambda": 2500.0,
+      "Load Balancer": 2000.0,
+      "RDS": 11050.0,
+      "S3": 4500.0
+    },
+    "high_cost_services": [
+      "RDS",
+      "EC2",
+      "S3"
+    ],
+    "is_over_budget": false
+  },
+  "recommendations": [
+    {
+      "title": "Reduce overprovisioned backend instances",
+      "service": "EC2",
+      "current_cost": 6000.0,
+      "potential_savings": 1200.0,
+      "recommendation_type": "right_sizing",
+      "description": "Adjust instance types and scale to match actual load",
+      "implementation_effort": "medium",
+      "risk_level": "low",
+      "steps": [
+        "Review CPU and memory utilization metrics",
+        "Select a smaller instance type that meets performance needs",
+        "Update auto‑scaling group configuration",
+        "Monitor performance post‑resize"
+      ],
+      "cloud_providers": [
+        "AWS"
+      ]
+    },
+    {
+      "title": "Consolidate database replicas",
+      "service": "RDS",
+      "current_cost": 11050.0,
+      "potential_savings": 2200.0,
+      "recommendation_type": "right_sizing",
+      "description": "Use a single read replica or read‑only endpoint",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Analyze read traffic patterns",
+        "Configure a read‑only endpoint on the primary instance",
+        "Migrate read queries to the new endpoint",
+        "Decommission the separate replica instance"
+      ],
+      "cloud_providers": [
+        "AWS"
+      ]
+    },
+    {
+      "title": "Optimize object storage access patterns",
+      "service": "S3",
+      "current_cost": 4500.0,
+      "potential_savings": 900.0,
+      "recommendation_type": "storage_tiering",
+      "description": "Move infrequently accessed images to a lower cost tier",
+      "implementation_effort": "low",
+      "risk_level": "low",
+      "steps": [
+        "Identify objects older than a threshold",
+        "Configure lifecycle rules to transition to infrequent access tier",
+        "Verify application access to transitioned objects"
+      ],
+      "cloud_providers": [
+        "AWS"
+      ]
+    },
+    {
+      "title": "Migrate monitoring to open‑source stack",
+      "service": "CloudWatch",
+      "current_cost": 750.0,
+      "potential_savings": 750.0,
+      "recommendation_type": "open_source",
+      "description": "Deploy Prometheus and Grafana on existing EC2 instances",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Install Prometheus on a current EC2 instance",
+        "Configure exporters for application metrics",
+        "Set up Grafana dashboards",
+        "Disable CloudWatch metric collection"
+      ],
+      "cloud_providers": [
+        "Open Source"
+      ]
+    },
+    {
+      "title": "Shift CDN traffic to alternative provider",
+      "service": "CloudFront",
+      "current_cost": 3000.0,
+      "potential_savings": 600.0,
+      "recommendation_type": "alternative_provider",
+      "description": "Use a global CDN from another cloud platform",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Select a comparable CDN service from Azure or GCP",
+        "Migrate content distribution configuration",
+        "Update DNS records to point to new CDN endpoint",
+        "Decommission CloudFront distribution"
+      ],
+      "cloud_providers": [
+        "Azure",
+        "GCP"
+      ]
+    },
+    {
+      "title": "Replace load balancer with native platform service",
+      "service": "Load Balancer",
+      "current_cost": 2000.0,
+      "potential_savings": 400.0,
+      "recommendation_type": "alternative_provider",
+      "description": "Move to a load balancing service in another cloud",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Choose a load balancer in Azure or GCP",
+        "Recreate listener and target group configurations",
+        "Update backend instance references",
+        "Disable existing AWS load balancer"
+      ],
+      "cloud_providers": [
+        "Azure",
+        "GCP"
+      ]
+    }
+  ],
+  "summary": {
+    "total_potential_savings": 6050.0,
+    "savings_percentage": 17.14,
+    "recommendations_count": 6,
+    "high_impact_recommendations": []
+  }
+}

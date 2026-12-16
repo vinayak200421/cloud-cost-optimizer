@@ -1,0 +1,167 @@
+[
+  {
+    "month": "2024-11",
+    "service": "EC2",
+    "resource_id": "i-0abcd1234efgh5678",
+    "region": "ap-south-1",
+    "usage_type": "On-Demand",
+    "usage_quantity": 200,
+    "unit": "Hours",
+    "cost_inr": 4000.0,
+    "desc": "Node.js backend instances"
+  },
+  {
+    "month": "2024-11",
+    "service": "EC2",
+    "resource_id": "i-0abcd1234efgh5679",
+    "region": "ap-south-1",
+    "usage_type": "On-Demand",
+    "usage_quantity": 100,
+    "unit": "Hours",
+    "cost_inr": 2000.0,
+    "desc": "Auto‑scaling worker instances"
+  },
+  {
+    "month": "2024-11",
+    "service": "Lambda",
+    "resource_id": "arn:aws:lambda:ap-south-1:123456789012:function:orderProcessor",
+    "region": "ap-south-1",
+    "usage_type": "Invocation",
+    "usage_quantity": 500000,
+    "unit": "Invocations",
+    "cost_inr": 2500.0,
+    "desc": "Order processing function"
+  },
+  {
+    "month": "2024-11",
+    "service": "RDS",
+    "resource_id": "db-1",
+    "region": "ap-south-1",
+    "usage_type": "db.t3.medium",
+    "usage_quantity": 720,
+    "unit": "Hours",
+    "cost_inr": 7200.0,
+    "desc": "PostgreSQL database"
+  },
+  {
+    "month": "2024-11",
+    "service": "RDS",
+    "resource_id": "db-2",
+    "region": "ap-south-1",
+    "usage_type": "db.t3.micro",
+    "usage_quantity": 720,
+    "unit": "Hours",
+    "cost_inr": 3600.0,
+    "desc": "Read replica"
+  },
+  {
+    "month": "2024-11",
+    "service": "RDS",
+    "resource_id": "db-3",
+    "region": "ap-south-1",
+    "usage_type": "Backup",
+    "usage_quantity": 50,
+    "unit": "GB",
+    "cost_inr": 250.0,
+    "desc": "Database backup storage"
+  },
+  {
+    "month": "2024-11",
+    "service": "S3",
+    "resource_id": "bucket-1",
+    "region": "ap-south-1",
+    "usage_type": "Standard",
+    "usage_quantity": 200,
+    "unit": "GB",
+    "cost_inr": 4000.0,
+    "desc": "Image storage"
+  },
+  {
+    "month": "2024-11",
+    "service": "S3",
+    "resource_id": "bucket-1",
+    "region": "ap-south-1",
+    "usage_type": "Standard-IA",
+    "usage_quantity": 50,
+    "unit": "GB",
+    "cost_inr": 500.0,
+    "desc": "Archived images"
+  },
+  {
+    "month": "2024-11",
+    "service": "EBS",
+    "resource_id": "vol-0abcd1234efgh5678",
+    "region": "ap-south-1",
+    "usage_type": "General Purpose SSD",
+    "usage_quantity": 500,
+    "unit": "GB",
+    "cost_inr": 2500.0,
+    "desc": "Database EBS volume"
+  },
+  {
+    "month": "2024-11",
+    "service": "EBS",
+    "resource_id": "vol-0abcd1234efgh5679",
+    "region": "ap-south-1",
+    "usage_type": "General Purpose SSD",
+    "usage_quantity": 200,
+    "unit": "GB",
+    "cost_inr": 1000.0,
+    "desc": "Application EBS volume"
+  },
+  {
+    "month": "2024-11",
+    "service": "CloudFront",
+    "resource_id": "d111111abcdefg",
+    "region": "global",
+    "usage_type": "Data Transfer",
+    "usage_quantity": 300,
+    "unit": "GB",
+    "cost_inr": 3000.0,
+    "desc": "Content delivery"
+  },
+  {
+    "month": "2024-11",
+    "service": "Load Balancer",
+    "resource_id": "lb-1",
+    "region": "ap-south-1",
+    "usage_type": "Classic",
+    "usage_quantity": 2000,
+    "unit": "Hours",
+    "cost_inr": 2000.0,
+    "desc": "Application load balancer"
+  },
+  {
+    "month": "2024-11",
+    "service": "API Gateway",
+    "resource_id": "apigw-1",
+    "region": "ap-south-1",
+    "usage_type": "Requests",
+    "usage_quantity": 2000000,
+    "unit": "Requests",
+    "cost_inr": 2000.0,
+    "desc": "API gateway traffic"
+  },
+  {
+    "month": "2024-11",
+    "service": "CloudWatch",
+    "resource_id": "cw-1",
+    "region": "ap-south-1",
+    "usage_type": "Metric",
+    "usage_quantity": 1000,
+    "unit": "Metrics",
+    "cost_inr": 500.0,
+    "desc": "Monitoring metrics"
+  },
+  {
+    "month": "2024-11",
+    "service": "CloudWatch",
+    "resource_id": "cw-2",
+    "region": "ap-south-1",
+    "usage_type": "Logs",
+    "usage_quantity": 50,
+    "unit": "GB",
+    "cost_inr": 250.0,
+    "desc": "Log storage"
+  }
+]

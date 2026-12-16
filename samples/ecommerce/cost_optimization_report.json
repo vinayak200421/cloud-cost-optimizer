@@ -1,0 +1,148 @@
+{
+  "project_name": "E-Commerce Market Analysis Tool",
+  "analysis": {
+    "analysis_month": "2024-12",
+    "total_monthly_cost": 3360.0,
+    "budget": 3000.0,
+    "budget_variance": 360.0,
+    "service_costs": {
+      "CloudWatch": 80.0,
+      "EBS": 300.0,
+      "EC2": 800.0,
+      "Lambda": 200.0,
+      "MongoDB Atlas": 1200.0,
+      "Nginx": 480.0,
+      "S3": 300.0
+    },
+    "high_cost_services": [
+      "MongoDB Atlas",
+      "EC2",
+      "Nginx"
+    ],
+    "is_over_budget": true
+  },
+  "recommendations": [
+    {
+      "title": "Optimize EC2 instance usage",
+      "service": "EC2",
+      "current_cost": 800.0,
+      "potential_savings": 200.0,
+      "recommendation_type": "right_sizing",
+      "description": "Adjust instance types to match actual CPU and memory demand",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Analyze CPU/memory metrics",
+        "Select smaller instance types",
+        "Update launch configurations",
+        "Monitor performance"
+      ],
+      "cloud_providers": [
+        "AWS"
+      ]
+    },
+    {
+      "title": "Consolidate MongoDB Atlas clusters",
+      "service": "MongoDB Atlas",
+      "current_cost": 1200.0,
+      "potential_savings": 300.0,
+      "recommendation_type": "right_sizing",
+      "description": "Merge secondary and backup clusters into a single cluster with appropriate tier",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Evaluate data access patterns",
+        "Select a single cluster tier",
+        "Migrate data to new cluster",
+        "Delete unused clusters"
+      ],
+      "cloud_providers": [
+        "AWS"
+      ]
+    },
+    {
+      "title": "Migrate S3 storage to Google Cloud Storage",
+      "service": "S3",
+      "current_cost": 300.0,
+      "potential_savings": 100.0,
+      "recommendation_type": "alternative_provider",
+      "description": "Transfer object storage to a comparable bucket in GCP",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Export data from S3",
+        "Create GCS bucket",
+        "Import data",
+        "Delete S3 buckets"
+      ],
+      "cloud_providers": [
+        "GCP"
+      ]
+    },
+    {
+      "title": "Replace CloudWatch Logs with Azure Monitor Logs",
+      "service": "CloudWatch",
+      "current_cost": 80.0,
+      "potential_savings": 30.0,
+      "recommendation_type": "alternative_provider",
+      "description": "Move log ingestion and retention to Azure Monitor",
+      "implementation_effort": "medium",
+      "risk_level": "medium",
+      "steps": [
+        "Export logs from CloudWatch",
+        "Configure Azure Monitor workspace",
+        "Import logs",
+        "Delete CloudWatch log groups"
+      ],
+      "cloud_providers": [
+        "Azure"
+      ]
+    },
+    {
+      "title": "Self-hosted Prometheus and Grafana for metrics",
+      "service": "CloudWatch",
+      "current_cost": 80.0,
+      "potential_savings": 20.0,
+      "recommendation_type": "open_source",
+      "description": "Deploy Prometheus and Grafana on existing EC2 instances to collect metrics",
+      "implementation_effort": "medium",
+      "risk_level": "low",
+      "steps": [
+        "Install Prometheus on EC2",
+        "Configure exporters",
+        "Set up Grafana dashboards",
+        "Remove CloudWatch metrics ingestion"
+      ],
+      "cloud_providers": [
+        "Open Source"
+      ]
+    },
+    {
+      "title": "Self-hosted MongoDB Community on existing EC2",
+      "service": "MongoDB Atlas",
+      "current_cost": 1200.0,
+      "potential_savings": 1200.0,
+      "recommendation_type": "open_source",
+      "description": "Move database workload to a community edition instance on an existing EC2 instance",
+      "implementation_effort": "high",
+      "risk_level": "high",
+      "steps": [
+        "Install MongoDB Community on EC2",
+        "Migrate data from Atlas",
+        "Update application connection strings",
+        "Delete Atlas clusters"
+      ],
+      "cloud_providers": [
+        "Open Source"
+      ]
+    }
+  ],
+  "summary": {
+    "total_potential_savings": 1850.0,
+    "savings_percentage": 55.06,
+    "recommendations_count": 6,
+    "high_impact_recommendations": [
+      "Self-hosted MongoDB Community on existing EC2"
+    ]
+  }
+}

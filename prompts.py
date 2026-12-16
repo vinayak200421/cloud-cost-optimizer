@@ -84,6 +84,11 @@ resource sizes, contract terms, time periods, savings percentages, or other nume
 facts in titles, descriptions, or steps. For example, do not claim "1-year" or
 "30% savings" unless that exact figure is supported by the input data. The
 potential_savings and current_cost fields may contain realistic numeric INR estimates.
+To avoid unsupported claims, do not use digits or numerical quantities in title,
+description, or steps; express recommendations qualitatively. Numeric current_cost
+and potential_savings fields are the only exceptions. Do not spell out quantities
+as words either (for example, "one-year", "twelve-month", or "two weeks"); omit
+unsupported durations entirely.
 Keep savings realistic and within the current service cost.
 Provide at least one actionable alternative targeting each of AWS, Azure, and GCP;
 include the target provider in cloud_providers for each such recommendation.
@@ -98,6 +103,17 @@ do not launch, provision, or add paid EC2/VM instances, EKS/Kubernetes clusters,
 gateways, or parallel infrastructure. Reuse only existing billed resources for
 self-hosted tools. A provider migration must replace an existing paid service and
 include retiring that service; do not run both as added ongoing infrastructure.
+Do not assume free-tier eligibility, limits, or pricing unless the input explicitly
+establishes them; prefer the open-source option when eligibility is unknown.
+Do not describe Lambda reserved concurrency as a pricing discount, and do not
+recommend reserved or committed-use pricing unless billing explicitly supports the
+service's eligibility and commitment terms. When migrating a billed service to
+another provider, include a step to decommission, delete, or terminate its existing
+billed resources; changing configuration or lifecycle policies alone does not stop
+the original service's charges. Do not claim that provider accounts, subscriptions,
+or spare capacity exist unless the input says so. Prometheus is for metrics, not
+logs, so do not present it as a replacement for log ingestion or storage.
+Never recommend replacing Nginx when it is already in the project stack or billing.
 Prefer resizing or reconfiguring existing resources. recommendation_type must be one of:
 open_source, free_tier, alternative_provider, right_sizing,
 reserved_instances, optimization, storage_tiering."""

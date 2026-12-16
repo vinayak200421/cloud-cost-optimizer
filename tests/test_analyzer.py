@@ -76,7 +76,7 @@ def recommendations(
             "current_cost": 9999,
             "potential_savings": savings,
             "recommendation_type": (
-                "free_tier" if index == 0 and has_alternative else "right_sizing"
+                "open_source" if index == 0 and has_alternative else "right_sizing"
             ),
             "description": "Reduce ongoing resource costs while retaining required capacity.",
             "implementation_effort": "medium",
@@ -135,11 +135,11 @@ def test_savings_are_clamped_scaled_and_summarized(tmp_path: Path) -> None:
 
     normalized = report["recommendations"]
     assert all(item["current_cost"] == 1000 for item in normalized)
-    assert all(item["potential_savings"] == 250 for item in normalized)
-    assert report["summary"]["total_potential_savings"] == 1500
-    assert report["summary"]["savings_percentage"] == 100.0
+    assert sum(item["potential_savings"] for item in normalized) == 1000
+    assert report["summary"]["total_potential_savings"] == 1000
+    assert report["summary"]["savings_percentage"] == 66.67
     assert report["summary"]["recommendations_count"] == 6
-    assert len(report["summary"]["high_impact_recommendations"]) == 6
+    assert report["summary"]["high_impact_recommendations"] == []
 
 
 def test_service_matching_for_current_cost_is_case_insensitive(tmp_path: Path) -> None:
@@ -206,6 +206,153 @@ def test_unsupported_numeric_recommendation_claims_trigger_retry(tmp_path: Path)
     assert "80 hours" in correction_prompt
     assert "1 year" in correction_prompt
     assert "20 %" in correction_prompt
+    assert "Remove unsupported numeric claims entirely" in correction_prompt
+    assert "Numeric current_cost and potential_savings fields are still allowed" in correction_prompt
+
+
+def test_unsubstantiated_free_tier_retries(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    invalid = recommendations()
+    invalid["recommendations"][1]["recommendation_type"] = "free_tier"
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "do not assume free-tier eligibility" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_unsubstantiated_reserved_pricing_retries(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    invalid = recommendations()
+    invalid["recommendations"][1]["recommendation_type"] = "reserved_instances"
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "do not recommend reserved or committed-use pricing" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_provider_migration_requires_retiring_current_service(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    invalid = recommendations()
+    migration = invalid["recommendations"][1]
+    migration["recommendation_type"] = "alternative_provider"
+    migration["steps"] = ["Migrate the service", "Update application settings"]
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "decommission, delete, or terminate the existing paid EC2" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_nginx_replacement_retries_when_already_billed(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    records = json.loads(billing_path.read_text(encoding="utf-8"))
+    records.append({
+        "month": "2026-02",
+        "service": "Nginx",
+        "resource_id": "nginx-1",
+        "region": "ap-south-1",
+        "usage_type": "Load Balancer",
+        "usage_quantity": 10,
+        "unit": "hours",
+        "cost_inr": 100,
+        "desc": "Existing Nginx load balancer",
+    })
+    billing_path.write_text(json.dumps(records), encoding="utf-8")
+    invalid = recommendations()
+    nginx_item = invalid["recommendations"][1]
+    nginx_item.update(
+        title="Replace Nginx load balancer",
+        service="Nginx",
+        recommendation_type="alternative_provider",
+    )
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "do not recommend replacing Nginx" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_s3_migration_must_remove_the_source_bucket(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    invalid = recommendations()
+    migration = invalid["recommendations"][1]
+    migration.update(
+        service="S3",
+        recommendation_type="alternative_provider",
+        steps=["Copy S3 objects to the new provider", "Disable S3 bucket lifecycle policies"],
+    )
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "decommission, delete, or terminate the existing paid S3 resources" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_prometheus_is_not_recommended_as_a_log_replacement(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    records = json.loads(billing_path.read_text(encoding="utf-8"))
+    records.append({
+        "month": "2026-02",
+        "service": "CloudWatch",
+        "resource_id": "logs-1",
+        "region": "ap-south-1",
+        "usage_type": "Logs",
+        "usage_quantity": 1,
+        "unit": "GB",
+        "cost_inr": 100,
+        "desc": "CloudWatch log ingestion",
+    })
+    billing_path.write_text(json.dumps(records), encoding="utf-8")
+    invalid = recommendations()
+    monitoring = invalid["recommendations"][1]
+    monitoring.update(
+        service="CloudWatch",
+        recommendation_type="open_source",
+        title="Replace CloudWatch Logs with Prometheus",
+        description="Use Prometheus to replace CloudWatch log ingestion",
+    )
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "Prometheus is for metrics, not log ingestion" in mock_llm.call_args_list[1].kwargs["user_prompt"]
+
+
+def test_non_migration_recommendation_cannot_add_paid_resource(tmp_path: Path) -> None:
+    profile_path, billing_path, output_path = write_inputs(tmp_path)
+    invalid = recommendations()
+    invalid["recommendations"][1]["steps"] = [
+        "Create a new EBS volume",
+        "Copy the existing data",
+    ]
+
+    with patch(
+        "analyzer.call_llm_json",
+        side_effect=[invalid, recommendations()],
+    ) as mock_llm:
+        analyze(profile_path, billing_path, output_path)
+
+    assert "do not create, launch, or provision new paid infrastructure" in mock_llm.call_args_list[1].kwargs["user_prompt"]
 
 
 def test_missing_open_source_alternative_after_retry_fails(tmp_path: Path) -> None:
